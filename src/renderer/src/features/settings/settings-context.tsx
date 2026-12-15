@@ -194,6 +194,7 @@ const Settings = createSimpleContext({
     let keepAwakeOnBatteryChanged = false;
     let quitGuardChanged = false;
     let useGpuChanged = false;
+    let workspaceRootChanged = false;
 
     createEffect(
       () => ({
@@ -391,6 +392,14 @@ const Settings = createSimpleContext({
           "useGpu",
           settingsPort().setAppBehaviorPreference({ useGpu: value.useGpu }),
           (preference) => preference.useGpu,
+        );
+      }
+      if (value.workspaceRoot !== null && previous.workspaceRoot?.root !== value.workspaceRoot.root) {
+        workspaceRootChanged = true;
+        persistField(
+          "workspaceRoot",
+          settingsPort().setWorkspaceRootPreference({ root: value.workspaceRoot.root }),
+          (preference) => preference,
         );
       }
       if (!sameExternalLinkTarget(previous.externalLinkTarget, value.externalLinkTarget)) {
@@ -677,6 +686,12 @@ const Settings = createSimpleContext({
           .then((preference) => {
             if (externalLinkTargetChanged) return;
             setGeneralSettings((current) => ({ ...current, externalLinkTarget: preference.target }));
+          }),
+        settingsPort()
+          .getWorkspaceRootPreference()
+          .then((preference) => {
+            if (workspaceRootChanged) return;
+            setGeneralSettings((current) => ({ ...current, workspaceRoot: preference }));
           }),
         settingsPort()
           .getRemoteSessionReusePreference()
