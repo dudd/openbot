@@ -52,6 +52,7 @@ import {
   decodeCreditsAskMuted,
   decodeCreditsHoldResult,
   decodeDashboardPageList,
+  decodeDashboardRefreshResult,
   decodeDashboardSnapshot,
   decodeHermesImportPreview,
   decodeHermesImportResult,
@@ -279,6 +280,7 @@ import {
   decodePendingEmailLink,
   decodePendingListing,
   decodePendingMarketplaceListing,
+  decodePendingMcpInstall,
   decodeProviderDetectionSettings,
   decodeReferralState,
   decodeRemoteDesktopSetupFromMain,
@@ -2013,6 +2015,8 @@ const openbotApi: OpenBotDesktopApi = {
   marketplace: bridgeGroup(IPC_ENDPOINTS.marketplace, {
     takePendingListing: decodePendingMarketplaceListing,
     openListing: dropInvalid(decodePendingMarketplaceListing),
+    takePendingMcpInstall: decodePendingMcpInstall,
+    openMcpInstall: dropInvalid(decodePendingMcpInstall),
   }),
   emailLinks: bridgeGroup(IPC_ENDPOINTS.emailLinks, {
     takePending: decodePendingEmailLink,
@@ -2069,6 +2073,7 @@ const openbotApi: OpenBotDesktopApi = {
     changeLibraryFolders: decodeLibraryFoldersSnapshot,
     getDashboard: decodeOptionalDashboardSnapshot,
     changeDashboard: decodeDashboardSnapshot,
+    refreshDashboardCard: decodeDashboardRefreshResult,
     listDashboardPages: decodeOptionalDashboardPageList,
     getDashboardPage: decodeOptionalDashboardPageView,
     changeDashboardPages: decodeDashboardPageList,

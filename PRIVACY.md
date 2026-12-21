@@ -31,6 +31,11 @@ connection. A hosted site belongs to the server that published it. When the comp
 OpenBot is a registered server, its site requests to the account Worker also send that server's id and
 machine token. The account Worker already holds both, and uses them only to find the server and its
 plan's site limit.
+
+When you refresh a Dashboard card, the app sends only the card ID to the host. The host returns
+the saved card or runs its automatic update command. The command can contact the services it uses.
+The refresh button does not send a message to the agent.
+
 A Dashboard page stays on the host. Members with access to the agent can read it. An owner or
 admin can publish a copy or ask the agent to publish its own page in a direct OpenBot chat. The
 host removes known secret formats and uploads one HTML file to the account Worker. Anyone with
@@ -3333,9 +3338,11 @@ happened, such as "Finished working.". The host seals the notification with keys
 secret, as it seals a Live Activity update, and sends it to the OpenBot account service with the
 account session of the phone. The account service sends nothing when that session has ended, when
 the device signed out, or when the membership was removed. Otherwise it sends the notification to
-Apple with "OpenBot" as its only text. The account service receives only the push token, the session
-ID, the sealed bytes, the sound name, and the time. Apple receives the same values without the
-session ID. They cannot read the agent name or the text. The account service stores nothing from these requests and does not log them. Apple can
+Apple with "OpenBot" as its title and a fixed sentence in the language of the app, such as "You
+have a new notification. Open OpenBot to see it.", as its text. The account service receives only
+the push token, the session ID, the sealed bytes, that sentence, the sound name, and the time. Apple
+receives the same values without the session ID. They cannot read the agent name or the text. The
+sentence shows the language of the app to them. The account service stores nothing from these requests and does not log them. Apple can
 keep its own delivery logs under its own policy.
 
 On iPhone, the notification extension uses keys in the App Group to open each notification.
@@ -3352,10 +3359,14 @@ Sign-out and session expiry delete the previews. Removing a server deletes its p
 
 If the extension cannot open the notification, iOS shows the app name and a message that the
 app supplied, such as "You have a new notification. Open OpenBot to see it." Apple, the account
-service and a host without the phone's keys cannot supply their own message. A host with the
-keys can send text only under its own server name. To show the fixed message before the first
-unlock after a restart, the extension keeps a copy without file protection. That copy contains
-only the fixed message. Sign-out deletes it.
+service and a host without the phone's keys cannot supply their own message. The phone shows the
+message that came with the notification only in two cases: it has lost both its keys and that
+message, or iOS stops the extension before it changes the notification. A host can send a
+notification only to a phone that gave it a push token. The phone gives the token only together
+with its keys, so such a host can already show its own text with the keys. A host with the keys can
+send text only under its own server name. To show the fixed message before the first unlock after a
+restart, the extension keeps a copy without file protection. That copy contains only the fixed
+message. Sign-out deletes it.
 
 The phone records the time and reason for each failure, for example a locked keys file. It
 also records the number of server keys. The app moves these details into the local support
