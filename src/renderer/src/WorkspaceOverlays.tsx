@@ -1,5 +1,8 @@
 import { INSTALL_SERVER_SCRIPT_URL } from "@openbot/contracts/hosted-servers";
 import {
+  type AgentModelId,
+  type AgentProviderId,
+  type AgentReasoningEffort,
   type CentralAuthUser,
   LOCAL_SERVER_ID,
   LOCAL_SERVER_LIMIT,
@@ -39,6 +42,7 @@ import { ProviderSignInDialogs } from "./components/ProviderSignInDialogs";
 import { useAuth } from "./features/account/account-context";
 import { ExtensionSignInPrompt, type ExtensionSignInPromptCalls } from "./features/account/ExtensionSignInPrompt";
 import { useAgents } from "./features/agents/agents-context";
+import { listAgentsWithAccounts } from "./features/agents/host-provider-accounts";
 import { desktopBrowserProfileCalls } from "./features/browser/browser-profiles-port";
 import { createBrowserProfilesStore } from "./features/browser/stores/browser-profiles-store";
 import { useConnectors } from "./features/connectors/connectors-context";
@@ -668,6 +672,12 @@ function ServerSettings() {
     customAgentsServerId,
     hostCustomAgents,
   } = useProviders();
+  const listModelAgents = (serverId: string) =>
+    listAgentsWithAccounts(
+      servers().find((candidate) => candidate.id === serverId),
+      () => appPort().agent.listAgents(serverId),
+      appPort().providerAdmin.accounts,
+    );
   const localEndpoints = useCustomProviders();
   const localAgents = useCustomAgents();
   const detection = useProviderDetection();
@@ -745,6 +755,7 @@ function ServerSettings() {
     saveServerAppearance,
     recheckScreenRecording,
     rotateHostKey,
+    startNewServer,
     setServerPublished,
     createServerInvite,
     updateServerMember,
@@ -831,7 +842,12 @@ function ServerSettings() {
     return {
       get defaultProvider() {
         const state = setupState();
-        return local && state ? { ...state, save: saveSetup } : undefined;
+        if (!local || !state) return undefined;
+        return {
+          ...state,
+          save: (provider: AgentProviderId, model?: AgentModelId | null, effort?: AgentReasoningEffort) =>
+            saveSetup(provider, model, {}, undefined, effort),
+        };
       },
       get agentStatus() {
         return agentStatus();
@@ -854,6 +870,10 @@ function ServerSettings() {
       get customProviders() {
         return endpoints.customProviders();
       },
+      get unreadableCustomProviders() {
+        return endpoints.unreadableCustomProviders();
+      },
+      onRemoveUnreadableCustomProvider: endpoints.removeUnreadableCustomProvider,
       onAddCustomProvider: endpoints.saveCustomProvider,
       onDeleteCustomProvider: endpoints.deleteCustomProvider,
       get onUpdateCustomProvider() {
@@ -1055,6 +1075,7 @@ function ServerSettings() {
           onSaveAppearance={saveServerAppearance}
           onSetPublished={setServerPublished}
           onRotateHostKey={serverRotatesHostKey(server()) ? rotateHostKey : undefined}
+          onStartNewServer={server().kind === "local" ? startNewServer : undefined}
           onCreateInvite={createServerInvite}
           license={appPort().license}
           companySignIn={appPort().auth}
@@ -1111,6 +1132,7 @@ function ServerSettings() {
           hostSharedInstructions={{}}
           hostMemoryLimit={{}}
           memoryReview={{}}
+          hostSkillLimit={{}}
           skillLearning={{}}
           browsingMemory={{}}
           hostPromptCacheTtl={{}}
@@ -1129,7 +1151,18 @@ function ServerSettings() {
           openbotMcp={appPort().agent}
           linkServers={servers}
           serverAudit={{ listAgents: () => appPort().agent.listAgents(server().id) }}
-          agentDefaults={{ listAgents: () => appPort().agent.listAgents(server().id) }}
+          agentDefaults={{
+            listAgents: () => listModelAgents(server().id),
+            models: {
+              calls: { ...appPort().agent, listAgents: listModelAgents },
+              get agentStatus() {
+                return providerSettings(server())?.agentStatus;
+              },
+              get customProviders() {
+                return providerSettings(server())?.customProviders;
+              },
+            },
+          }}
           initialSection={serverSettingsSection()}
           initialSectionRequest={serverSettingsOpenRequest()}
           onSectionChange={setServerSettingsShownSection}
